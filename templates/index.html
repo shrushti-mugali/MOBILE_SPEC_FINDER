@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mobile Specification Finder</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url("/static/bg.jpg") no-repeat center center fixed;
+            background-size: cover;
+            color: #ffffff;
+        }
+
+        .container {
+            background-color: rgba(0, 0, 0, 0.75);
+            padding: 30px;
+            max-width: 600px;
+            margin: 50px auto;
+            border-radius: 15px;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .result {
+            margin-top: 30px;
+        }
+
+        .result ul {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .result li {
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .error {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h2>📱 Mobile Specification Finder</h2>
+        <form method="POST">
+            <label for="brand">Brand</label>
+            <select name="brand" id="brand" required>
+                <option value="">--Select Brand--</option>
+                {% for brand in brands %}
+                <option value="{{ brand }}">{{ brand }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="model">Model</label>
+            <select name="model" id="model" required>
+                <option value="">--Select Model--</option>
+            </select>
+
+            <button type="submit">🔍 Show Specifications</button>
+        </form>
+
+        {% if prediction %}
+        <div class="result" id="result">
+            {% if prediction.error %}
+                <p class="error">{{ prediction.error }}</p>
+            {% else %}
+                <h3>📋 Specifications:</h3>
+                <ul>
+                    {% for key, value in prediction.items() %}
+                    <li><strong>{{ key }}:</strong> {{ value }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // Populate model dropdown dynamically
+            $('#brand').change(function() {
+                const selectedBrand = $(this).val();
+                if (selectedBrand) {
+                    $.ajax({
+                        url: '/get_models',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ brand: selectedBrand }),
+                        success: function(response) {
+                            const modelSelect = $('#model');
+                            modelSelect.empty();
+                            modelSelect.append('<option value="">--Select Model--</option>');
+                            response.models.forEach(function(model) {
+                                modelSelect.append(`<option value="${model}">${model}</option>`);
+                            });
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+
+    {% if prediction %}
+    <script>
+        window.onload = function () {
+            const resultSection = document.getElementById("result");
+            if (resultSection) {
+                resultSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
